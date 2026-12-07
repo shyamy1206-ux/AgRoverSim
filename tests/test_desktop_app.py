@@ -71,3 +71,23 @@ def test_desktop_gui_launcher_constructs_cleanly() -> None:
         assert app.var_stack.get() == "stack_c"
     finally:
         root.destroy()
+
+
+def test_safe_stream_handles_errno22(monkeypatch) -> None:
+    """_SafeStream and _ensure_std_streams survive Windows Errno 22 invalid handles."""
+    import errno
+
+    class _BrokenStream:
+        def write(self, _data: str) -> int:
+            raise OSError(errno.EINVAL, "Invalid argument")
+
+        def flush(self) -> None:
+            raise OSError(errno.EINVAL, "Invalid argument")
+
+    monkeypatch.setattr(sys, "stdout", _BrokenStream())
+    monkeypatch.setattr(sys, "stderr", _BrokenStream())
+    ag_rover_app._ensure_std_streams()
+    assert sys.stdout.write("hello\n") == 6
+    sys.stdout.flush()
+    assert sys.stderr.write("err\n") == 4
+    sys.stderr.flush()

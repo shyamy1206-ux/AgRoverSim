@@ -25,12 +25,46 @@ from core.runner import SimulationRunner  # noqa: E402
 from faults import FAULT_CATALOGUE, FaultInjector, FaultSpec  # noqa: E402
 
 
+class _SafeStream:
+    """Wrap stdout/stderr so invalid handles or broken pipes never crash windowed workers."""
+
+    def __init__(self, stream: Any) -> None:
+        self._stream = stream
+
+    def _fallback(self) -> None:
+        self._stream = open(os.devnull, "w", encoding="utf-8")
+
+    def write(self, data: str) -> int:
+        try:
+            return self._stream.write(data)
+        except (OSError, ValueError):
+            self._fallback()
+            return len(data)
+
+    def writelines(self, lines: Any) -> None:
+        for line in lines:
+            self.write(line)
+
+    def flush(self) -> None:
+        try:
+            self._stream.flush()
+        except (OSError, ValueError):
+            self._fallback()
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._stream, name)
+
+
 def _ensure_std_streams() -> None:
-    """Prevent crashes in PyInstaller --windowed builds where stdout/stderr can be None."""
+    """Protect PyInstaller --windowed builds where stdout/stderr can be None or invalid handles."""
     if sys.stdout is None:
         sys.stdout = open(os.devnull, "w", encoding="utf-8")  # type: ignore[assignment]
     if sys.stderr is None:
         sys.stderr = open(os.devnull, "w", encoding="utf-8")  # type: ignore[assignment]
+    if not isinstance(sys.stdout, _SafeStream):
+        sys.stdout = _SafeStream(sys.stdout)  # type: ignore[assignment]
+    if not isinstance(sys.stderr, _SafeStream):
+        sys.stderr = _SafeStream(sys.stderr)  # type: ignore[assignment]
 
 
 def run_worker_sim(args: argparse.Namespace) -> int:
@@ -167,7 +201,17 @@ class AgRoverLauncherApp:
         self._latest_report: Path | None = None
 
         self._build_widgets()
+        self.root.protocol("WM_DELETE_WINDOW", self._on_close)
         self.root.after(100, self._poll_logs)
+
+    def _on_close(self) -> None:
+        proc = self._active_proc
+        if proc is not None and proc.poll() is None:
+            try:
+                proc.terminate()
+            except OSError:
+                pass
+        self.root.destroy()
 
     def _build_widgets(self) -> None:
         main = ttk.Frame(self.root, padding=14)
@@ -300,6 +344,7 @@ class AgRoverLauncherApp:
                 creation_flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
                 proc = subprocess.Popen(
                     cmd,
+                    stdin=subprocess.DEVNULL,
                     stdout=subprocess.PIPE,
                     stderr=subprocess.STDOUT,
                     text=True,
@@ -418,9 +463,12 @@ def main(argv: list[str] | None = None) -> int:
         import traceback
 
         tb = traceback.format_exc()
-        sys.stderr.write(tb + "\n")
         try:
-            err_path = Path.cwd() / "ag_rover_error.log"
+            sys.stderr.write(tb + "\n")
+        except Exception:
+            pass
+        try:
+            err_path = get_outputs_dir() / "ag_rover_error.log"
             err_path.write_text(tb, encoding="utf-8")
         except OSError:
             pass
