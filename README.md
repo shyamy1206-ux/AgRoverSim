@@ -4,6 +4,11 @@ Physics-informed Python simulation (digital twin) of a low-cost, lightweight (15
 
 ## Current Status: Phase 6 Complete (Full Stack A/B/C/RTK/Oracle + Faults + E1–E6 + SALib + HTML Report)
 
+### Documentation
+- **[User Guide (PDF)](User_Guide.pdf)** — Complete mentor & user walkthrough covering all autonomy stacks, scenarios, hardware builds, fault-injection controls, optional add-ons, lean cuts, dashboard panels, and live demos.
+- **[Simulation Guide (Markdown)](SIMULATION_GUIDE.md)** — Editable Markdown reference of the User Guide.
+- **[Model Assumptions](ASSUMPTIONS.md)** — Physics & sensor parameter assumptions.
+
 ### Setup
 ```powershell
 python -m venv .venv
@@ -25,7 +30,7 @@ pip install -r requirements.txt
   - Pushing a tag like `git tag v0.1.0; git push origin v0.1.0` triggers [.github/workflows/build-windows.yml](.github/workflows/build-windows.yml) to build and attach `AgRoverSim-Setup.exe` and `AgRoverSim-Portable-win64.zip` to GitHub Releases automatically.
 - **Option C — Install via `pip` from GitHub**:
   ```powershell
-  pip install git+https://github.com/<your-username>/<your-repo>.git
+  pip install git+https://github.com/shyamy1206-ux/AgRoverSim.git
   ag-rover-sim
   ```
 
