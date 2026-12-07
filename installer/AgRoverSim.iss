@@ -15,8 +15,9 @@ AllowNoIcons=yes
 PrivilegesRequired=lowest
 OutputDir=..\dist
 OutputBaseFilename=AgRoverSim-Setup
-Compression=lzma2
+Compression=lzma2/ultra64
 SolidCompression=yes
+LZMAUseSeparateProcess=yes
 WizardStyle=modern
 
 [Languages]

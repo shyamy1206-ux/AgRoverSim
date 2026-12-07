@@ -110,3 +110,41 @@ def test_generate_html_report_creates_standalone_artifact(tmp_path: Path) -> Non
     assert "SALib Sobol First & Total-Order Indices" in content
     assert (tmp_path / "assets" / "e1_stacks.png").exists()
     assert (tmp_path / "assets" / "fmea_rpn.png").exists()
+
+
+def test_numpy_filter_and_sensitivity_fallback(monkeypatch) -> None:
+    """Pure-NumPy Gaussian filter and Morris/Sobol fallback work without SciPy/SALib."""
+    import numpy as np
+    from scipy.ndimage import gaussian_filter
+    import analysis.sensitivity as sens
+    from environment._filters import gaussian_filter_2d
+
+    rng = np.random.default_rng(11)
+    arr = rng.normal(size=(30, 20))
+    diff = float(np.max(np.abs(gaussian_filter(arr, sigma=2.0) - gaussian_filter_2d(arr, sigma=2.0))))
+    assert diff < 1e-12
+
+    monkeypatch.setattr(sens, "_HAS_SALIB", False)
+    bounds = {"slope_y_deg": (0.0, 8.0), "soil.moisture_nom": (0.12, 0.26)}
+    m_df, morris_df = sens.run_morris_sensitivity(
+        param_bounds=bounds,
+        outputs=("mean_slip",),
+        num_trajectories=2,
+        num_levels=4,
+        stack_id="stack_c",
+        max_rows=1,
+        n_jobs=1,
+    )
+    assert len(m_df) == 6
+    assert (morris_df["mu_star"] >= 0.0).all()
+
+    s_df, sobol_df = sens.run_sobol_sensitivity(
+        param_bounds=bounds,
+        outputs=("mean_slip",),
+        n_base=2,
+        stack_id="stack_c",
+        max_rows=1,
+        n_jobs=1,
+    )
+    assert len(s_df) == 8
+    assert (sobol_df["ST"] >= 0.0).all()

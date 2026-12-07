@@ -6,7 +6,8 @@ from dataclasses import dataclass
 import math
 from typing import Any
 import numpy as np
-from scipy.ndimage import gaussian_filter
+
+from environment._filters import gaussian_filter_2d as gaussian_filter
 
 
 @dataclass(frozen=True)

@@ -19,7 +19,13 @@ if ($LASTEXITCODE -ne 0) {
 $DistAppDir = Join-Path $RepoRoot "dist\AgRoverSim"
 $ZipPath = Join-Path $RepoRoot "dist\AgRoverSim-Portable-win64.zip"
 if (Test-Path $ZipPath) { Remove-Item $ZipPath -Force }
-Compress-Archive -Path (Join-Path $DistAppDir "*") -DestinationPath $ZipPath
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+[System.IO.Compression.ZipFile]::CreateFromDirectory(
+    $DistAppDir,
+    $ZipPath,
+    [System.IO.Compression.CompressionLevel]::Optimal,
+    $false
+)
 Write-Host "Built portable zip -> $ZipPath"
 
 $IsccCandidates = @(

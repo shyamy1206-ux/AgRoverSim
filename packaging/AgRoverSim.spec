@@ -2,7 +2,7 @@
 """PyInstaller specification for standalone Windows desktop build (AgRoverSim.exe)."""
 
 from pathlib import Path
-from PyInstaller.utils.hooks import collect_all, collect_submodules
+from PyInstaller.utils.hooks import collect_submodules
 
 ROOT = Path(SPECPATH).resolve().parent
 
@@ -17,14 +17,7 @@ hiddenimports = [
     "tkinter.scrolledtext",
     "yaml",
     "joblib",
-    "scipy.special",
 ]
-
-for pkg in ("SALib",):
-    d, b, h = collect_all(pkg)
-    datas += d
-    binaries += b
-    hiddenimports += h
 
 for mod in (
     "actuators",
@@ -55,9 +48,75 @@ a = Analysis(
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=["pytest", "IPython", "jupyter"],
+    excludes=[
+        "pytest",
+        "IPython",
+        "jupyter",
+        "scipy",
+        "SALib",
+        "PyQt5",
+        "PyQt6",
+        "PySide2",
+        "PySide6",
+        "wx",
+        "pandas.tests",
+        "numpy.testing",
+        "numpy.f2py",
+        "matplotlib.tests",
+        "PIL.AvifImagePlugin",
+        "PIL.WebPImagePlugin",
+        "PIL.ImageCms",
+        "pydoc_data",
+        "lib2to3",
+    ],
     noarchive=False,
 )
+
+# Trim oversized non-essential binaries & matplotlib/PIL/tk data assets
+_KEEP_MPL_FONTS = {
+    "dejavusans.ttf",
+    "dejavusans-bold.ttf",
+    "dejavusans-oblique.ttf",
+    "dejavusans-boldoblique.ttf",
+    "dejavusansmono.ttf",
+    "dejavusansmono-bold.ttf",
+    "lastresorthe-regular.ttf",
+}
+_DROP_BIN_PREFIXES = (
+    "pil\\_avif",
+    "pil/_avif",
+    "pil\\_webp",
+    "pil/_webp",
+    "pil\\_imagingcms",
+    "pil/_imagingcms",
+    "pil\\_imagingmorph",
+    "pil/_imagingmorph",
+    "pil\\_imagingmath",
+    "pil/_imagingmath",
+    "scipy",
+    "salib",
+)
+
+
+def _keep_binary(entry) -> bool:
+    dest = entry[0].replace("/", "\\").lower()
+    return not (dest.startswith(_DROP_BIN_PREFIXES) or dest.endswith(".pdb"))
+
+
+def _keep_data(entry) -> bool:
+    dest = entry[0].replace("/", "\\").lower()
+    if dest.startswith(("scipy\\", "salib\\", "_tcl_data\\demos", "_tk_data\\demos", "_tk_data\\images")):
+        return False
+    if "matplotlib\\mpl-data\\sample_data" in dest:
+        return False
+    if "matplotlib\\mpl-data\\fonts\\" in dest:
+        fname = dest.rsplit("\\", 1)[-1]
+        return fname in _KEEP_MPL_FONTS
+    return True
+
+
+a.binaries = [b for b in a.binaries if _keep_binary(b)]
+a.datas = [d for d in a.datas if _keep_data(d)]
 
 pyz = PYZ(a.pure)
 
