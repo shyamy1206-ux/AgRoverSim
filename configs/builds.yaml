@@ -1,0 +1,129 @@
+# Hardware builds, Lean cost-cutting options, and add-on sensor upgrades.
+# Costs in INR (₹) and masses in kg/grams from the design ground truth.
+
+builds:
+  standard_mvp:
+    name: "Standard MVP (4WD Skid-Steer + Pi 4 + ESP32)"
+    drive_topology: "skid_steer_4wd"
+    base_mass_kg: 16.0
+    cost_inr: 34000
+    compute_board: "pi4"
+    motor_driver: "bts7960"
+    imu_type: "icm20948"
+    gnss_type: "neo_m8n"
+    camera_type: "pi_cam_v3"
+    range_sensor_type: "ultrasonic"
+    track_width_m: 0.46
+    wheelbase_m: 0.44
+    wheel_width_m: 0.08
+    wheel_radius_m: 0.12
+    min_contact_length_m: 0.036
+    cg_height_m: 0.21
+    battery_capacity_ah: 12.0
+    solar_watts: 25.0
+    solar_controller: "mppt"
+    ip_rating: 65
+    has_onboard_vision: true
+    has_gnss: true
+    has_drop_sensor: false
+    has_current_sense: true
+    has_stallguard: false
+    has_headland_markers: false
+
+  lean_test_mule:
+    name: "Lean Test Mule (Cost-Reduced Base)"
+    drive_topology: "skid_steer_4wd"
+    base_mass_kg: 10.5
+    cost_inr: 22500
+    compute_board: "pi4"
+    motor_driver: "bts7960"
+    imu_type: "icm20948"
+    gnss_type: "neo_m8n"
+    camera_type: "none"
+    range_sensor_type: "ultrasonic"
+    track_width_m: 0.46
+    wheelbase_m: 0.44
+    wheel_width_m: 0.08
+    wheel_radius_m: 0.12
+    min_contact_length_m: 0.036
+    cg_height_m: 0.19
+    battery_capacity_ah: 12.0
+    solar_watts: 0.0
+    solar_controller: "pwm"
+    ip_rating: 54
+    has_onboard_vision: false
+    has_gnss: true
+    has_drop_sensor: false
+    has_current_sense: false
+    has_stallguard: false
+    has_headland_markers: false
+
+# Lean options (testable alone and combined)
+lean_options:
+  opt_a_esp32_s3:
+    description: "Replace Pi 4 with ESP32-S3 + OV2640/OV5640 (SD log / phone stream)"
+    delta_cost_inr: -4500
+    delta_mass_kg: -0.15
+    compute_board: "esp32_s3"
+    camera_type: "ov2640"
+    has_onboard_vision: false
+    compute_latency_scale: 1.8
+
+  opt_b_2wd_casters:
+    description: "2WD rear drive with passive front casters/skids"
+    delta_cost_inr: -3000
+    delta_mass_kg: -1.50
+    drive_topology: "diff_drive_caster_2wd"
+    caster_width_m: 0.025
+    caster_radius_m: 0.040
+    caster_min_contact_m: 0.015
+
+  opt_c_pvc_hdpe_body:
+    description: "Aluminium spine with PVC/HDPE body"
+    delta_cost_inr: -2000
+    delta_mass_kg: -1.25
+    cg_height_m: 0.20
+
+  opt_d_phone_bt_gnss:
+    description: "Replace u-blox NEO-M8N with Bluetooth location from docked phone"
+    delta_cost_inr: -1500
+    delta_mass_kg: -0.04
+    gnss_type: "phone_bt"
+
+  opt_l298n_driver:
+    description: "Cheap L298N driver instead of dual BTS7960"
+    delta_cost_inr: -700
+    delta_mass_kg: -0.06
+    motor_driver: "l298n"
+
+# Optional sensor/reliability add-ons (evaluated in E6)
+addons:
+  ir_drop_beam:
+    description: "IR break-beam seed drop sensor in drop tube"
+    delta_cost_inr: 180
+    delta_mass_kg: 0.025
+    has_drop_sensor: true
+
+  ina226_current_sense:
+    description: "INA226 motor current sensing (if not using BTS7960 IS)"
+    delta_cost_inr: 320
+    delta_mass_kg: 0.020
+    has_current_sense: true
+
+  stallguard_wire:
+    description: "TMC2209 DIAG/StallGuard jam detection wiring"
+    delta_cost_inr: 60
+    delta_mass_kg: 0.005
+    has_stallguard: true
+
+  headland_markers:
+    description: "Printed AprilTag / coloured-stake headland markers"
+    delta_cost_inr: 350
+    delta_mass_kg: 0.0
+    has_headland_markers: true
+
+  waterproof_ultrasonic:
+    description: "JSN-SR04T waterproof ultrasonic transducers (pair)"
+    delta_cost_inr: 550
+    delta_mass_kg: 0.060
+    range_sensor_type: "waterproof_ultrasonic"

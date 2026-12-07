@@ -1,0 +1,56 @@
+# Crop seed presets (ASSUMPTION values based on Indian smallholder agronomy)
+seeds:
+  maize:
+    name: "Maize"
+    diameter_mm: 8.8
+    diameter_std_mm: 0.9
+    thousand_seed_mass_g: 280.0
+    row_spacing_m: 0.60
+    seed_spacing_m: 0.22
+    target_depth_m: 0.040
+    metering_cells: 12
+    bounce_restitution: 0.28
+
+  soybean:
+    name: "Soybean"
+    diameter_mm: 6.5
+    diameter_std_mm: 0.5
+    thousand_seed_mass_g: 145.0
+    row_spacing_m: 0.45
+    seed_spacing_m: 0.07
+    target_depth_m: 0.030
+    metering_cells: 18
+    bounce_restitution: 0.22
+
+  chickpea:
+    name: "Chickpea"
+    diameter_mm: 8.0
+    diameter_std_mm: 0.7
+    thousand_seed_mass_g: 220.0
+    row_spacing_m: 0.35
+    seed_spacing_m: 0.10
+    target_depth_m: 0.045
+    metering_cells: 14
+    bounce_restitution: 0.25
+
+  okra:
+    name: "Okra"
+    diameter_mm: 5.0
+    diameter_std_mm: 0.4
+    thousand_seed_mass_g: 62.0
+    row_spacing_m: 0.45
+    seed_spacing_m: 0.15
+    target_depth_m: 0.025
+    metering_cells: 16
+    bounce_restitution: 0.20
+
+  mustard_stress:
+    name: "Mustard (Tiny-Seed Stress Test)"
+    diameter_mm: 1.8
+    diameter_std_mm: 0.3
+    thousand_seed_mass_g: 4.5
+    row_spacing_m: 0.30
+    seed_spacing_m: 0.10
+    target_depth_m: 0.015
+    metering_cells: 24
+    bounce_restitution: 0.15

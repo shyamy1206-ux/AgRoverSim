@@ -1,0 +1,16 @@
+# Python & virtualenvs
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Build & packaging outputs
+build/
+dist/
+
+# Simulation run artifacts (keep directory placeholder if desired)
+outputs/
+*.log

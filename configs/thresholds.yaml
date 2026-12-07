@@ -1,0 +1,22 @@
+# Default KPI acceptance thresholds (Section 10 - all ASSUMPTION, configurable)
+
+thresholds:
+  cross_track_rms_max_m: 0.03
+  cross_track_p95_max_m: 0.05
+  cross_track_spike_limit_m: 0.10
+  cross_track_spike_max_duration_s: 2.0
+  row_spacing_err_max_m: 0.05
+
+  seeding_quality_feed_min: 0.85
+  seeding_miss_max: 0.08
+  seeding_multiples_max: 0.05
+  seeding_cv_max: 0.30
+  seeding_count_tol: 0.05
+
+  mean_slip_max: 0.15
+  bogged_slip_threshold: 0.40
+  bogged_duration_s: 3.0
+  static_pressure_max_psi: 2.5
+  dynamic_pressure_max_psi: 4.0
+
+  min_end_soc: 0.20

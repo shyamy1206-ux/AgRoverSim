@@ -1,0 +1,74 @@
+# Soil presets using Bekker pressure-sinkage (kc, kphi, n) and Mohr-Coulomb (c, phi)
+# Reference: Wong (2008) Theory of Ground Vehicles; Bekker (1969); ASABE D497.7.
+# All values are moisture-modulated dynamically in environment/soil.py.
+
+soils:
+  dry_sandy_loam:
+    name: "Dry Loose Sandy Loam"
+    k_c_n_m_n1: 4500.0       # Bekker cohesive modulus kc [N / m^(n+1)] (Wong Table 2.3)
+    k_phi_n_m_n2: 1150000.0  # Bekker frictional modulus kphi [N / m^(n+2)]
+    n_sinkage: 0.85          # Sinkage exponent [-]
+    cohesion_pa: 1500.0      # Mohr-Coulomb cohesion c [Pa]
+    friction_deg: 31.0       # Internal friction angle phi [deg]
+    shear_k_m: 0.007         # Janosi-Hanamoto cleat-soil shear modulus K [m]
+    bulk_density_kg_m3: 1420.0
+    moisture_nom: 0.10       # Volumetric water content [0-1]
+    moisture_sat: 0.38
+    stickiness: 0.05         # Mud adhesion tendency [0-1]
+    rolling_res_base: 0.055
+
+  fresh_tilled_loam:
+    name: "Freshly Tilled Loam"
+    k_c_n_m_n1: 6500.0
+    k_phi_n_m_n2: 650000.0
+    n_sinkage: 0.75
+    cohesion_pa: 2800.0
+    friction_deg: 26.0
+    shear_k_m: 0.009
+    bulk_density_kg_m3: 1250.0
+    moisture_nom: 0.20
+    moisture_sat: 0.44
+    stickiness: 0.18
+    rolling_res_base: 0.075
+
+  firm_loam:
+    name: "Firm Settled Loam"
+    k_c_n_m_n1: 11000.0
+    k_phi_n_m_n2: 1650000.0
+    n_sinkage: 0.75
+    cohesion_pa: 6500.0
+    friction_deg: 32.0
+    shear_k_m: 0.006
+    bulk_density_kg_m3: 1520.0
+    moisture_nom: 0.18
+    moisture_sat: 0.42
+    stickiness: 0.10
+    rolling_res_base: 0.040
+
+  wet_black_cotton_clay:
+    name: "Wet Black-Cotton Clay (Vertisol)"
+    k_c_n_m_n1: 4200.0
+    k_phi_n_m_n2: 140000.0
+    n_sinkage: 0.60
+    cohesion_pa: 8200.0
+    friction_deg: 14.0
+    shear_k_m: 0.022
+    bulk_density_kg_m3: 1350.0
+    moisture_nom: 0.36
+    moisture_sat: 0.48
+    stickiness: 0.85
+    rolling_res_base: 0.120
+
+  saturated_mud:
+    name: "Saturated Monsoon Mud"
+    k_c_n_m_n1: 1500.0
+    k_phi_n_m_n2: 45000.0
+    n_sinkage: 0.55
+    cohesion_pa: 2400.0
+    friction_deg: 7.5
+    shear_k_m: 0.032
+    bulk_density_kg_m3: 1450.0
+    moisture_nom: 0.46
+    moisture_sat: 0.50
+    stickiness: 0.95
+    rolling_res_base: 0.180

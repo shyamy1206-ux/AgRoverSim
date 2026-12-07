@@ -1,0 +1,135 @@
+# Benchmark and verification scenarios
+
+scenarios:
+  phase1_straight_line:
+    name: "Phase 1 Straight-Line Verification"
+    mode: "planting"
+    soil: "fresh_tilled_loam"
+    season: "winter"
+    seed: "maize"
+    plot_length_m: 40.0
+    plot_width_m: 25.0
+    headland_m: 2.5
+    slope_x_deg: 2.0
+    slope_y_deg: 0.0
+    roughness_m: 0.012
+    weed_density: 0.05
+    rock_count: 2
+    sky_visibility: 0.95
+    rain_start_s: -1.0
+    rain_rate_mm_hr: 0.0
+    canopy_stage: "none"
+
+  dry_loam_flat:
+    name: "Dry Loam Flat (Planting)"
+    mode: "planting"
+    soil: "dry_sandy_loam"
+    season: "winter"
+    seed: "maize"
+    plot_length_m: 40.0
+    plot_width_m: 25.0
+    headland_m: 2.5
+    slope_x_deg: 0.5
+    slope_y_deg: 0.5
+    roughness_m: 0.015
+    weed_density: 0.05
+    rock_count: 3
+    sky_visibility: 0.95
+    rain_start_s: -1.0
+    rain_rate_mm_hr: 0.0
+    canopy_stage: "none"
+
+  wet_clay_flat:
+    name: "Wet Black-Cotton Clay Flat (Planting)"
+    mode: "planting"
+    soil: "wet_black_cotton_clay"
+    season: "monsoon"
+    seed: "soybean"
+    plot_length_m: 40.0
+    plot_width_m: 25.0
+    headland_m: 2.5
+    slope_x_deg: 1.0
+    slope_y_deg: 0.5
+    roughness_m: 0.022
+    weed_density: 0.10
+    rock_count: 4
+    sky_visibility: 0.80
+    rain_start_s: -1.0
+    rain_rate_mm_hr: 0.0
+    canopy_stage: "none"
+
+  sandy_slope_10deg:
+    name: "Sandy Loam 10 deg Side-Slope (Planting)"
+    mode: "planting"
+    soil: "dry_sandy_loam"
+    season: "winter"
+    seed: "chickpea"
+    plot_length_m: 40.0
+    plot_width_m: 25.0
+    headland_m: 2.5
+    slope_x_deg: 4.0
+    slope_y_deg: 9.2
+    roughness_m: 0.020
+    weed_density: 0.05
+    rock_count: 6
+    sky_visibility: 0.85
+    rain_start_s: -1.0
+    rain_rate_mm_hr: 0.0
+    canopy_stage: "none"
+
+  monsoon_mud_rain:
+    name: "Monsoon Mud with Mid-Run Rain"
+    mode: "planting"
+    soil: "fresh_tilled_loam"
+    season: "monsoon"
+    seed: "maize"
+    plot_length_m: 40.0
+    plot_width_m: 25.0
+    headland_m: 2.5
+    slope_x_deg: 2.0
+    slope_y_deg: 2.0
+    roughness_m: 0.025
+    weed_density: 0.15
+    rock_count: 5
+    sky_visibility: 0.65
+    rain_start_s: 300.0
+    rain_rate_mm_hr: 18.0
+    canopy_stage: "none"
+
+  hot_dusty_summer:
+    name: "Hot Dusty Summer (45 C Thermal Stress)"
+    mode: "planting"
+    soil: "firm_loam"
+    season: "summer"
+    seed: "okra"
+    plot_length_m: 40.0
+    plot_width_m: 25.0
+    headland_m: 2.5
+    slope_x_deg: 1.5
+    slope_y_deg: 1.0
+    roughness_m: 0.018
+    weed_density: 0.05
+    rock_count: 5
+    sky_visibility: 0.90
+    rain_start_s: -1.0
+    rain_rate_mm_hr: 0.0
+    canopy_stage: "none"
+
+  standing_crop_monitoring:
+    name: "Standing-Crop Monitoring with Weeds"
+    mode: "monitoring"
+    soil: "firm_loam"
+    season: "monsoon"
+    seed: "maize"
+    plot_length_m: 40.0
+    plot_width_m: 25.0
+    headland_m: 2.5
+    slope_x_deg: 2.0
+    slope_y_deg: 1.5
+    roughness_m: 0.020
+    weed_density: 0.35
+    rock_count: 3
+    sky_visibility: 0.70
+    rain_start_s: -1.0
+    rain_rate_mm_hr: 0.0
+    canopy_stage: "vegetative"
