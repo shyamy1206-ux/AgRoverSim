@@ -6,6 +6,7 @@ import numpy as np
 from configs.loader import SimConfig
 from core.rng import SeedManager
 from core.types import OperatingMode
+from environment.crop_health import CropHealthField
 from environment.plot import PlotGeometry
 from environment.soil import LocalSoilProps, SoilField
 from environment.terrain import TerrainMap
@@ -55,6 +56,17 @@ class Environment:
         )
         self.weed_density = float(sc.get("weed_density", 0.05))
         self.rng_weeds = seed_mgr.stream("env_weeds")
+        self.crop_health: CropHealthField | None = None
+        if mode == OperatingMode.MONITORING:
+            self.crop_health = CropHealthField(
+                length_m=self.plot.length_m,
+                width_m=self.plot.width_m,
+                headland_m=self.plot.headland_m,
+                row_spacing_m=row_spacing,
+                ab_origin_y_m=self.plot.ab_origin_y_m,
+                num_rows=self.plot.num_rows,
+                rng=seed_mgr.stream("env_crop_health"),
+            )
 
     def step(self, t_s: float, dt_s: float) -> None:
         """Advance time-dependent environment states (rain infiltration)."""
@@ -72,3 +84,10 @@ class Environment:
     def gradient_at(self, x_m: float, y_m: float) -> tuple[float, float]:
         """Query terrain slope (dz/dx, dz/dy)."""
         return self.terrain.gradient_at(x_m, y_m)
+
+    def crop_health_at(self, x_m: float, y_m: float) -> tuple[float, str, str]:
+        """Query local crop NDVI, severity ('HEALTHY'/'MILD'/'SEVERE'), and stress cause."""
+        if self.crop_health is None:
+            return 1.0, "HEALTHY", "NONE"
+        local_soil = self.soil.query(x_m, y_m)
+        return self.crop_health.query(x_m, y_m, local_soil.moisture)

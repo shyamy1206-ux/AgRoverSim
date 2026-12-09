@@ -128,6 +128,20 @@ def run_worker_sim(args: argparse.Namespace) -> int:
     if res.supervisor_events:
         flags = ", ".join(f"{e.t_s:.1f}s:{e.event_type}" for e in res.supervisor_events[:6])
         print(f"Supervisor events: {flags}", flush=True)
+    if cfg.scenario.get("mode") == "monitoring":
+        sev_cnt = sum(1 for a in res.crop_alerts if a.severity == "SEVERE")
+        mild_cnt = sum(1 for a in res.crop_alerts if a.severity == "MILD")
+        print(
+            f"CropHealth | unhealthy_spots={len(res.crop_alerts)} (severe={sev_cnt}, mild={mild_cnt})",
+            flush=True,
+        )
+        for alert in res.crop_alerts[:8]:
+            ndvi_s = f"{alert.ndvi:.2f}" if alert.ndvi is not None else "N/A"
+            print(
+                f"  - Row {alert.row_idx + 1} @ ({alert.x_m:.1f}m, {alert.y_m:.1f}m): "
+                f"{alert.severity} | {alert.cause} | NDVI={ndvi_s}",
+                flush=True,
+            )
     print(f"Telemetry CSV -> {csv_path}", flush=True)
     if save_plot:
         print(f"Snapshot PNG -> {save_plot}", flush=True)

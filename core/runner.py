@@ -11,9 +11,11 @@ from core.rng import SeedManager
 from core.stack_factory import create_stack
 from core.types import (
     ActuatorCommand,
+    CropHealthAlert,
     EstimatedState,
     GuidanceSetpoint,
     MissionPhase,
+    OperatingMode,
     PowerState,
     SensorFrame,
     SupervisorReport,
@@ -35,6 +37,11 @@ class SimulationResult:
     telemetry: pd.DataFrame
     seed_events: list
     supervisor_events: list
+    crop_alerts: list[CropHealthAlert] = None  # type: ignore[assignment]
+
+    def __post_init__(self) -> None:
+        if self.crop_alerts is None:
+            self.crop_alerts = []
 
 
 class SimulationRunner:
@@ -109,6 +116,13 @@ class SimulationRunner:
         latched_sf = SensorFrame()
         last_imu_t = 0.0
         records: list[dict] = []
+        crop_alerts: list[CropHealthAlert] = []
+        last_ndvi: float | None = None
+        last_crop_sev = "HEALTHY"
+        last_crop_cause = "NONE"
+        last_soil_moist: float | None = None
+        last_soil_temp_c: float | None = None
+        is_monitoring = env.plot.mode == OperatingMode.MONITORING
 
         n_steps = int(round(self.max_time_s / dt_plant))
         for step_idx in range(n_steps):
@@ -179,6 +193,47 @@ class SimulationRunner:
                 latched_sf.soil_probe_valid = True
                 latched_sf.measured_moisture = s_frame.measured_moisture
                 latched_sf.measured_soil_temp_c = s_frame.measured_soil_temp_c
+                last_soil_moist = s_frame.measured_moisture
+                last_soil_temp_c = s_frame.measured_soil_temp_c
+
+            if is_monitoring and setpoint.phase == MissionPhase.ROW_FOLLOW:
+                det_sev = s_frame.cam_crop_severity
+                det_cause = s_frame.cam_crop_cause
+                if s_frame.cam_ndvi is not None:
+                    last_ndvi = s_frame.cam_ndvi
+                # Soil probe catches root-zone drought or waterlogging even without vision
+                if det_sev == "HEALTHY" and s_frame.soil_probe_valid:
+                    if s_frame.measured_moisture < 0.13:
+                        det_sev = "MILD"
+                        det_cause = "DROUGHT_STRESS"
+                    elif s_frame.measured_moisture > 0.34:
+                        det_sev = "MILD"
+                        det_cause = "WATERLOGGED_ROOT_STRESS"
+                if s_frame.cam_ndvi is not None or det_sev != "HEALTHY":
+                    last_crop_sev = det_sev
+                    last_crop_cause = det_cause
+                if det_sev in ("MILD", "SEVERE"):
+                    existing = next(
+                        (
+                            idx for idx, a in enumerate(crop_alerts)
+                            if a.row_idx == setpoint.target_row_idx and abs(a.x_m - p_state.x_m) < 2.0
+                        ),
+                        None,
+                    )
+                    new_alert = CropHealthAlert(
+                        t_s=p_state.t_s,
+                        x_m=p_state.x_m,
+                        y_m=p_state.y_m,
+                        row_idx=setpoint.target_row_idx,
+                        ndvi=last_ndvi,
+                        soil_moisture=last_soil_moist,
+                        severity=det_sev,
+                        cause=det_cause,
+                    )
+                    if existing is None:
+                        crop_alerts.append(new_alert)
+                    elif crop_alerts[existing].severity == "MILD" and det_sev == "SEVERE":
+                        crop_alerts[existing] = new_alert
             if s_frame.motor_current_left_a is not None:
                 latched_sf.motor_current_left_a = s_frame.motor_current_left_a
                 latched_sf.motor_current_right_a = s_frame.motor_current_right_a
@@ -252,15 +307,38 @@ class SimulationRunner:
                         "soc": pwr_state.soc,
                         "energy_used_wh": pwr_state.energy_used_wh,
                         "energy_solar_wh": pwr_state.energy_solar_wh,
+                        "crop_ndvi": last_ndvi if last_ndvi is not None else np.nan,
+                        "crop_stressed": last_crop_sev != "HEALTHY",
+                        "soil_moisture_meas": last_soil_moist if last_soil_moist is not None else np.nan,
+                        "soil_temp_c": last_soil_temp_c if last_soil_temp_c is not None else np.nan,
                     }
                 )
 
+            crop_status = (last_ndvi, last_crop_sev, last_crop_cause, last_soil_moist, last_soil_temp_c) if is_monitoring else None
             if viewer is not None and step_idx % viz_every == 0:
-                viewer.update(p_state, est=est, power=pwr_state, supervisor=sup_report, seeds=seeder.events, draw=True)
+                viewer.update(
+                    p_state,
+                    est=est,
+                    power=pwr_state,
+                    supervisor=sup_report,
+                    seeds=seeder.events,
+                    crop_alerts=crop_alerts,
+                    crop_status=crop_status,
+                    draw=True,
+                )
 
             if setpoint.mission_complete or sup_report.force_stop:
                 if viewer is not None:
-                    viewer.update(p_state, est=est, power=pwr_state, supervisor=sup_report, seeds=seeder.events, draw=True)
+                    viewer.update(
+                        p_state,
+                        est=est,
+                        power=pwr_state,
+                        supervisor=sup_report,
+                        seeds=seeder.events,
+                        crop_alerts=crop_alerts,
+                        crop_status=crop_status,
+                        draw=True,
+                    )
                 break
 
         if viewer is not None:
@@ -283,4 +361,5 @@ class SimulationRunner:
             telemetry=df,
             seed_events=seeder.events,
             supervisor_events=supervisor.events,
+            crop_alerts=crop_alerts,
         )

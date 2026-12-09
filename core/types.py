@@ -190,6 +190,9 @@ class SensorFrame:
     cam_heading_err_rad: Optional[float] = None
     cam_confidence: float = 0.0
     cam_wrong_row: bool = False
+    cam_ndvi: Optional[float] = None
+    cam_crop_severity: str = "HEALTHY"
+    cam_crop_cause: str = "NONE"
     # Soil & Temperature probes (1-2 Hz)
     soil_probe_valid: bool = False
     measured_moisture: float = 0.0
@@ -250,6 +253,20 @@ class SeedDropEvent:
     depth_m: float
     covered: bool
     spacing_from_prev_m: Optional[float] = None
+
+
+@dataclass
+class CropHealthAlert:
+    """Detected unhealthy or stressed crop zone during standing-crop monitoring."""
+
+    t_s: float
+    x_m: float
+    y_m: float
+    row_idx: int
+    ndvi: Optional[float]
+    soil_moisture: Optional[float]
+    severity: str       # "MILD" or "SEVERE"
+    cause: str
 
 
 @dataclass

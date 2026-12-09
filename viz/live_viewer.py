@@ -10,7 +10,9 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import Ellipse, Polygon
 import numpy as np
 from core.types import (
+    CropHealthAlert,
     EstimatedState,
+    OperatingMode,
     PlantState,
     PowerState,
     SeedDropEvent,
@@ -87,9 +89,17 @@ class LiveRoverViewer:
 
         (self.line_true,) = self.ax_map.plot([], [], "-", color="#111111", lw=1.8, label="True")
         (self.line_est,) = self.ax_map.plot([], [], "-.", color="#d62728", lw=1.3, label="Estimated")
-        (self.pts_good,) = self.ax_map.plot([], [], "o", color="#2ca02c", ms=3.5, label="Seed Good")
-        (self.pts_double,) = self.ax_map.plot([], [], "s", color="#ff7f0e", ms=4.0, label="Double")
-        (self.pts_miss,) = self.ax_map.plot([], [], "x", color="#d62728", ms=4.5, label="Miss")
+        self.is_monitoring = env.plot.mode == OperatingMode.MONITORING
+        if self.is_monitoring:
+            (self.pts_good,) = self.ax_map.plot([], [], "^", color="#f39c12", ms=6.5, label="Crop Mild Stress")
+            (self.pts_double,) = self.ax_map.plot([], [], "*", color="#d62728", ms=9.0, label="Crop Unhealthy")
+            (self.pts_miss,) = self.ax_map.plot([], [], "x", color="#d62728", ms=0.0)
+            title_suffix = "Crop Health & Stress Alerts"
+        else:
+            (self.pts_good,) = self.ax_map.plot([], [], "o", color="#2ca02c", ms=3.5, label="Seed Good")
+            (self.pts_double,) = self.ax_map.plot([], [], "s", color="#ff7f0e", ms=4.0, label="Double")
+            (self.pts_miss,) = self.ax_map.plot([], [], "x", color="#d62728", ms=4.5, label="Miss")
+            title_suffix = "Moisture Underlay"
 
         self.rover_patch = Polygon([[0, 0]], closed=True, facecolor="#2b5c8f", edgecolor="black", alpha=0.85)
         self.ax_map.add_patch(self.rover_patch)
@@ -100,7 +110,7 @@ class LiveRoverViewer:
         self.ax_map.set_ylim(0.0, env.plot.width_m)
         self.ax_map.set_xlabel("Plot X [m]")
         self.ax_map.set_ylabel("Plot Y [m]")
-        self.ax_map.set_title("Top-Down Digital Twin View (Moisture Underlay)")
+        self.ax_map.set_title(f"Top-Down Digital Twin View ({title_suffix})")
         self.ax_map.legend(loc="upper right", fontsize=8, ncol=2)
 
         self.true_hist: list[tuple[float, float]] = []
@@ -120,6 +130,8 @@ class LiveRoverViewer:
         power: PowerState | None = None,
         supervisor: SupervisorReport | None = None,
         seeds: Sequence[SeedDropEvent] = (),
+        crop_alerts: Sequence[CropHealthAlert] = (),
+        crop_status: tuple[float | None, str, str, float | None, float | None] | None = None,
         draw: bool = True,
     ) -> None:
         """Append latest state and redraw live viewer panels."""
@@ -142,8 +154,15 @@ class LiveRoverViewer:
             eh = np.asarray(self.est_hist)
             self.line_est.set_data(eh[:, 0], eh[:, 1])
 
-        # Seed markers
-        if seeds:
+        # Crop stress markers in monitoring mode, or seed drop markers in planting mode
+        if self.is_monitoring:
+            mild_x = [a.x_m for a in crop_alerts if a.severity == "MILD"]
+            mild_y = [a.y_m for a in crop_alerts if a.severity == "MILD"]
+            sev_x = [a.x_m for a in crop_alerts if a.severity == "SEVERE"]
+            sev_y = [a.y_m for a in crop_alerts if a.severity == "SEVERE"]
+            self.pts_good.set_data(mild_x, mild_y)
+            self.pts_double.set_data(sev_x, sev_y)
+        elif seeds:
             gx = [s.x_m for s in seeds if s.outcome == SeedOutcome.GOOD]
             gy = [s.y_m for s in seeds if s.outcome == SeedOutcome.GOOD]
             dx = [s.x_m for s in seeds if s.outcome == SeedOutcome.DOUBLE]
@@ -243,6 +262,19 @@ class LiveRoverViewer:
                 f"BMS Cut: {power.bms_cutoff} | Brownout: {power.pi_brownout}\n\n"
             )
         p_txt += f"Supervisor: {sup_mode}\nFlags: {flags}"
+        if crop_status is not None:
+            c_ndvi, c_sev, c_cause, c_moist, c_temp = crop_status
+            ndvi_s = f"{c_ndvi:.2f}" if c_ndvi is not None else "N/A (no cam)"
+            m_s = f"{c_moist:.2f}" if c_moist is not None else "--"
+            t_s = f"{c_temp:.1f} C" if c_temp is not None else "--"
+            sev_cnt = sum(1 for a in crop_alerts if a.severity == "SEVERE")
+            mild_cnt = sum(1 for a in crop_alerts if a.severity == "MILD")
+            p_txt += (
+                f"\n\nCrop Health: {c_sev}"
+                f"{f' ({c_cause})' if c_cause != 'NONE' else ''}\n"
+                f"NDVI: {ndvi_s} | Moist: {m_s} | T: {t_s}\n"
+                f"Sick spots: {len(crop_alerts)} ({sev_cnt} severe, {mild_cnt} mild)"
+            )
         self.ax_status.text(
             0.03, 0.97, p_txt, va="top", ha="left", family="monospace", fontsize=8.5
         )

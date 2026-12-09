@@ -129,12 +129,13 @@ Checkboxes to test aggressive BOM cost reductions on top of any build—and obse
 
 ## 5. How to Read the Live 2D Dashboard Panels
 When **`Launch Live 2D Simulation`** runs (or in saved PNGs):
-1. **Left Panel (`Top-Down Digital Twin View (Moisture Underlay)`)**:
+1. **Left Panel (`Top-Down Digital Twin View`)**:
    - Blue/yellow background shading shows spatially varying soil moisture across the `40 m × 25 m` field.
    - **Brown vertical dashed lines (`x=2.5 m`, `x=37.5 m`)**: Headland turn boundaries (`35 m` planted row length).
    - **Blue dashed line (`Planned`)**: Ideal alternating boustrophedon row grid.
    - **Solid black line (`True`)** vs **Red dash-dot line (`Estimated`)**: Ground-truth vs onboard estimator trajectory, with a **red 2-sigma covariance ellipse** showing estimator uncertainty.
-   - **Seed Markers**: **Green dot** = Good drop within spacing tolerance; **Orange square** = Double drop; **Red `X`** = Missed seed cell.
+   - **Seed Markers (Planting mode)**: **Green dot** = Good drop within spacing tolerance; **Orange square** = Double drop; **Red `X`** = Missed seed cell.
+   - **Crop Health Markers (Monitoring mode, `standing_crop_monitoring`)**: **Amber triangle (`▲`)** = Mild crop stress (`0.45 ≤ NDVI < 0.60` or moisture stress); **Red star (`★`)** = Severe unhealthy crop (`NDVI < 0.45`: leaf disease, nitrogen chlorosis, pest defoliation, drought, or waterlogging).
 2. **Top-Right Bar Chart (`Per-Wheel Slip & Sinkage`)**:
    - Orange bars = longitudinal slip `[%]` per wheel (`FL, FR, RL, RR`); red dashed line = **`15%` nominal slip limit**.
    - Blue bars = soil sinkage `[mm]`.
@@ -142,7 +143,7 @@ When **`Launch Live 2D Simulation`** runs (or in saved PNGs):
    - Green/red bars = wheel ground compaction pressure `[PSI]` vs **`2.5 PSI` static compaction threshold** (soil health limit) and **`4.0 PSI` dynamic peak limit**.
 4. **Bottom-Right Line Chart (`Load Power & Bus Voltage`)**:
    - Purple trace = total electrical load power `[W]`; teal dashed trace = `4S LiFePO4` battery voltage `[V]` (`9.5–14.2 V`).
-5. **Far-Right Status Block**: Real-time `Time`, `Pose`, `Yaw`, `Speed`, `Pitch`, `Roll`, `Mass` (including remaining hopper seed mass), `Tine draft [N]`, `Max P_stat/P_dyn`, `Bogged / Tipped` flags, `Battery SoC [%]`, `V_batt / 5V rail`, `Enc / CPU / Driver Temperatures`, `Supervisor state`, and active safety flags.
+5. **Far-Right Status Block**: Real-time `Time`, `Pose`, `Yaw`, `Speed`, `Pitch`, `Roll`, `Mass` (including remaining hopper seed mass), `Tine draft [N]`, `Max P_stat/P_dyn`, `Bogged / Tipped` flags, `Battery SoC [%]`, `V_batt / 5V rail`, `Enc / CPU / Driver Temperatures`, `Supervisor state`, active safety flags, and—in **`standing_crop_monitoring`** mode—the live **`Crop Health`** readout (`HEALTHY` / `MILD` / `SEVERE`, stress cause, camera `NDVI`, root-zone `Soil Moist` / `T`, and total unhealthy spots detected).
 
 ---
 

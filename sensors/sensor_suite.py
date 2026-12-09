@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 from configs.loader import SimConfig
 from core.rng import SeedManager
-from core.types import PlantState, PowerState, SensorFrame
+from core.types import OperatingMode, PlantState, PowerState, SensorFrame
 from environment.world import Environment
 from sensors.camera import CameraRowSensor
 from sensors.encoders import WheelEncoderSensor
@@ -47,7 +47,9 @@ class SensorSuite:
             compute_board=str(b.get("compute_board", "pi4")),
         )
         self.soil_probe = SoilProbeSensor(rng=seed_mgr.stream("sensor_soil"))
+        self.crop_health_rng = seed_mgr.stream("sensor_crop_health")
         self.has_current_sense = bool(b.get("has_current_sense", False))
+        self._last_health_t = -1.0
 
     def step(
         self,
@@ -67,6 +69,26 @@ class SensorSuite:
         rng_ok, r_off, r_l, r_r = self.range_arr.sample(plant, env, target_row_idx)
         cam_ok, c_off, c_hdg, c_conf, c_wrong = self.camera.sample(plant, env, target_row_idx)
         soil_ok, m_moist, m_temp = self.soil_probe.sample(plant, env)
+
+        cam_ndvi = None
+        cam_sev = "HEALTHY"
+        cam_cause = "NONE"
+        if (
+            env.plot.mode == OperatingMode.MONITORING
+            and self.camera.camera_type != "none"
+            and (plant.t_s - self._last_health_t) >= 0.25
+        ):
+            self._last_health_t = plant.t_s
+            true_ndvi, _, true_cause = env.crop_health_at(plant.x_m, plant.y_m)
+            noise_std = 0.025 + 0.04 * env.weed_density + 0.03 * env.weather.dust_index
+            obs_ndvi = float(np.clip(true_ndvi + self.crop_health_rng.normal(0.0, noise_std), 0.10, 0.98))
+            cam_ndvi = obs_ndvi
+            if obs_ndvi < 0.45:
+                cam_sev = "SEVERE"
+                cam_cause = true_cause if true_cause != "NONE" else "SEVERE_CANOPY_LOSS"
+            elif obs_ndvi < 0.60:
+                cam_sev = "MILD"
+                cam_cause = true_cause if true_cause != "NONE" else "CANOPY_YELLOWING"
 
         i_left = None
         i_right = None
@@ -99,6 +121,9 @@ class SensorSuite:
             cam_heading_err_rad=c_hdg,
             cam_confidence=c_conf,
             cam_wrong_row=c_wrong,
+            cam_ndvi=cam_ndvi,
+            cam_crop_severity=cam_sev,
+            cam_crop_cause=cam_cause,
             soil_probe_valid=soil_ok,
             measured_moisture=m_moist,
             measured_soil_temp_c=m_temp,

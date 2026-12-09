@@ -91,3 +91,39 @@ def test_safe_stream_handles_errno22(monkeypatch) -> None:
     sys.stdout.flush()
     assert sys.stderr.write("err\n") == 4
     sys.stderr.flush()
+
+
+def test_monitoring_mode_detects_unhealthy_crops_and_logs(tmp_path: Path, capsys) -> None:
+    """Standing-crop monitoring detects stressed crop patches, logs NDVI, and prints alerts."""
+    with patch("ag_rover_app.get_outputs_dir", return_value=tmp_path):
+        args = ag_rover_app.parse_args(
+            [
+                "--worker-sim",
+                "--build",
+                "standard_mvp",
+                "--scenario",
+                "standing_crop_monitoring",
+                "--stack",
+                "stack_c",
+                "--rows",
+                "3",
+                "--seed",
+                "7",
+                "--save-plot",
+            ]
+        )
+        rc = ag_rover_app.run_worker_sim(args)
+        assert rc == 0
+        out = capsys.readouterr().out
+        assert "CropHealth |" in out
+        assert "unhealthy_spots=" in out
+        png_path = tmp_path / "stack_c_standard_mvp_standing_crop_monitoring_seed7.png"
+        csv_path = tmp_path / "stack_c_standard_mvp_standing_crop_monitoring_seed7.csv"
+        assert png_path.exists()
+        assert csv_path.exists()
+        import pandas as pd
+
+        df = pd.read_csv(csv_path)
+        assert "crop_ndvi" in df.columns
+        assert df["crop_ndvi"].notna().any()
+        assert bool(df["crop_stressed"].any())
