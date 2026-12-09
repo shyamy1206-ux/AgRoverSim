@@ -1,6 +1,6 @@
 ; Inno Setup script for AgRoverSim Windows Installer
 #define MyAppName "AgRoverSim"
-#define MyAppVersion "0.2.1"
+#define MyAppVersion "0.2.2"
 #define MyAppPublisher "Agricultural Rover Digital Twin"
 #define MyAppExeName "AgRoverSim.exe"
 
